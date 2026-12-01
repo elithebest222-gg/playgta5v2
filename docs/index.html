@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Browser Capability Check</title>
+<meta name="description" content="Check whether your browser supports WebGPU, WebAssembly memory64, shared memory and OffscreenCanvas.">
+<script>
+// Register the isolation service worker once, then reload so it controls the page.
+if (!window.crossOriginIsolated && window.isSecureContext && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('coi-serviceworker.js').then(reg => {
+    let reloaded = false;
+    try { reloaded = sessionStorage.getItem('coiReloaded') === '1'; } catch {}
+    if (!reloaded && (reg.active || reg.installing || reg.waiting)) {
+      try { sessionStorage.setItem('coiReloaded', '1'); } catch {}
+      if (navigator.serviceWorker.controller) location.reload();
+      else navigator.serviceWorker.addEventListener('controllerchange', () => location.reload());
+    }
+  }).catch(err => console.warn('Service worker registration failed', err));
+}
+</script>
+<style>
+:root{--bg:#f6f5f0;--card:#fffefa;--ink:#1f2a25;--muted:#5a665f;--line:#dcdfd6;--ok:#1f7a4a;--bad:#b3261e;--warn:#9a6200;--accent:#1f2a25;--accent-ink:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121513;--card:#1b1f1c;--ink:#e6ebe7;--muted:#9aa59e;--line:#2c322e;--ok:#5fd18f;--bad:#ff8a80;--warn:#f0b54a;--accent:#e6ebe7;--accent-ink:#121513}}
+:root[data-theme="dark"]{--bg:#121513;--card:#1b1f1c;--ink:#e6ebe7;--muted:#9aa59e;--line:#2c322e;--ok:#5fd18f;--bad:#ff8a80;--warn:#f0b54a;--accent:#e6ebe7;--accent-ink:#121513}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:860px;margin:auto;padding:40px 16px 72px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;letter-spacing:-.03em;margin:0 0 12px}
+h2{font-size:20px;margin:36px 0 12px}
+p{margin:0 0 14px}.muted{color:var(--muted)}
+#summary{padding:16px 18px;border-radius:12px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--muted);margin:24px 0}
+#summary.ok{border-left-color:var(--ok)}#summary.bad{border-left-color:var(--bad)}
+ul.checks{list-style:none;padding:0;margin:0;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+ul.checks li{display:grid;grid-template-columns:28px 1fr;gap:4px 10px;padding:14px 16px;border-top:1px solid var(--line)}
+ul.checks li:first-child{border-top:0}
+.icon{font-weight:700;text-align:center}.ok .icon{color:var(--ok)}.bad .icon{color:var(--bad)}.warn .icon{color:var(--warn)}.pending .icon{color:var(--muted)}
+.name{font-weight:600}.detail{grid-column:2;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,monospace;max-height:420px;overflow:auto}
+button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:11px 20px;font:inherit;cursor:pointer;min-height:44px}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--warn);outline-offset:3px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:12px 0}
+summary{cursor:pointer;font-weight:600}
+code{overflow-wrap:anywhere}a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>Browser capability check</h1>
+<p class="muted">Checks whether this browser has what heavy WebGPU and multithreaded WebAssembly apps need. Everything runs locally; nothing is uploaded.</p>
+<div id="summary" role="status">Running checks…</div>
+<ul class="checks" id="checks" aria-label="Capability checks"></ul>
+<h2>Diagnostics</h2>
+<p class="muted">Review before sharing: this includes your browser version and GPU details.</p>
+<pre id="report">Checking…</pre>
+<button id="copy" type="button">Copy diagnostics</button>
+<h2>Troubleshooting</h2>
+<details open><summary>WebGPU unavailable</summary>
+<p>In Chrome, open <code>chrome://settings/system</code>, turn on <strong>Use graphics acceleration when available</strong> and relaunch. In Edge, enable the same setting under Settings → System and performance. Then check <code>chrome://gpu</code> or <code>edge://gpu</code> for “Problems Detected”, and update your browser and graphics driver.</p></details>
+<details><summary>Shared memory / cross-origin isolation failed</summary>
+<p>Open this page directly in a full browser, not inside an app's embedded browser. This page uses a service worker to enable isolation; if you blocked site data or are in some private modes, the service worker cannot run. Reload once if this is your first visit.</p></details>
+<details><summary>WASM memory64 unsupported</summary>
+<p>64-bit WebAssembly memory needs a recent Chrome or Edge (or another browser with memory64 enabled). Update the browser and rerun the check.</p></details>
+<details><summary>BC texture compression missing</summary>
+<p>Most phones and some ARM devices expose ETC2/ASTC instead of BC compression. Apps that only ship BC textures cannot render there; this is a hardware/driver limit, not a setting.</p></details>
+</main>
+<script src="check.js"></script>
+</body>
+</html>
